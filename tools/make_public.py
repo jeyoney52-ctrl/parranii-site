@@ -43,11 +43,11 @@ i=s.index('<script'); s=s[:i]+shim+s[i:]
 # ── 검색(구글 · 네이버)용: 제목 · 소개 · 공유 그림 · 로봇이 바로 읽을 소개 글 ──
 import html as _h
 SITE = 'https://parranii.com/'
-TITLE = '갤러리 파르라니 Gallery Parranii | 김성순 작가 갤러리'
-DESC = '시선이 작품이 되는 곳, 파르라니. 김성순 작가가 한지 · 한국화물감, 아크릴릭 · 과슈, 자개, 오일파스텔, 사진, 도자기로 시선이 머무는 곳을 그린 작품을 전시하는 온라인 갤러리입니다.'
+TITLE = '파르라니 갤러리 (Gallery Parranii) | 김성순 작가'
+DESC = '파르라니 갤러리(Gallery Parranii) — 시선이 작품이 되는 곳. 김성순 작가가 한지 · 한국화물감, 아크릴릭 · 과슈, 자개, 오일파스텔, 사진, 도자기로 시선이 머무는 곳을 그린 작품을 전시하는 온라인 갤러리입니다.'
 shutil.copy('/home/user/parranii/share/parranii-og.jpg', OUT + '/og.jpg')
 _ld = {"@context": "https://schema.org", "@graph": [
-  {"@type": "WebSite", "name": "갤러리 파르라니 Gallery Parranii", "alternateName": ["파르라니", "Parranii", "gallery parranii"], "url": SITE, "inLanguage": "ko"},
+  {"@type": "WebSite", "name": "파르라니 갤러리", "alternateName": ["갤러리 파르라니", "Gallery Parranii", "파르라니", "Parranii", "gallery parranii"], "url": SITE, "inLanguage": "ko"},
   {"@type": "Person", "name": "김성순", "jobTitle": "작가", "url": SITE, "sameAs": [c["v"] for c in ({x["id"]: x["data"] for x in site["settings"]}.get("contact") or {}).get("items", []) if c.get("v", "").startswith("http")]},
   {"@type": "ArtGallery", "name": "갤러리 파르라니", "url": SITE, "image": SITE + "og.jpg", "email": "parranii@naver.com", "description": DESC}]}
 VERIFY = open('/tmp/claude-0/-home-user-parranii-site/69ba0a69-48c3-5597-a3c0-8c6bf38773cc/scratchpad/verify.html', encoding='utf-8').read() if os.path.exists('/tmp/claude-0/-home-user-parranii-site/69ba0a69-48c3-5597-a3c0-8c6bf38773cc/scratchpad/verify.html') else ''
@@ -57,14 +57,14 @@ HEAD = f"""<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="{_h.escape(DESC)}">
-<meta name="keywords" content="파르라니, 갤러리 파르라니, Gallery Parranii, 김성순, 김성순 작가, 한국화, 한지, 자개, 오일파스텔, 아크릴화, 도자기, 온라인 갤러리, 그림 전시">
+<meta name="keywords" content="파르라니, 파르라니 갤러리, 갤러리 파르라니, 파르라니갤러리, Gallery Parranii, 김성순, 김성순 작가, 한국화, 한지, 자개, 오일파스텔, 아크릴화, 도자기, 온라인 갤러리, 그림 전시">
 <meta name="author" content="김성순">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="{SITE}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="갤러리 파르라니">
 <meta property="og:url" content="{SITE}">
-<meta property="og:title" content="갤러리 파르라니 Gallery Parranii · 김성순 작가">
+<meta property="og:title" content="파르라니 갤러리 · Gallery Parranii · 김성순 작가">
 <meta property="og:description" content="시선이 작품이 되는 곳, 파르라니">
 <meta property="og:image" content="{SITE}og.jpg">
 <meta property="og:image:width" content="1200">
@@ -81,7 +81,7 @@ _st = {x['id']: x['data'] for x in site['settings']}
 _ab = (_st.get('about') or {}).get('body', '')
 _wt = [w.get('title') for w in sorted(data['works'], key=lambda w: w.get('order', 0)) if w.get('title')]
 SEO = ('<div class="seo-txt" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">'
-  f'<h1>갤러리 파르라니 (Gallery Parranii) — 김성순 작가</h1><p>시선이 작품이 되는 곳, 파르라니. {_h.escape(_ab)}</p>'
+  f'<h1>파르라니 갤러리 (갤러리 파르라니 · Gallery Parranii) — 김성순 작가</h1><p>시선이 작품이 되는 곳, 파르라니. {_h.escape(_ab)}</p>'
   '<h2>재료별 작품 (Works)</h2><ul>' + ''.join(f'<li>{_h.escape(g.get("name",""))} {_h.escape(g.get("en",""))}</li>' for g in _g) + '</ul>'
   '<h2>전시 (Exhibition)</h2><ul>' + ''.join(f'<li>{_h.escape(x.get("title",""))} {_h.escape(x.get("sub",""))} {_h.escape(x.get("period",""))} {_h.escape(x.get("venue",""))}</li>' for x in _e) + '</ul>'
   '<h2>작품 목록</h2><p>' + ' · '.join(_h.escape(t) for t in _wt) + '</p>'
