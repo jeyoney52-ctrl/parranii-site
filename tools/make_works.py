@@ -6,6 +6,10 @@ ROOT = sys.argv[1] if len(sys.argv) > 1 else '.'
 SITE = 'https://parranii.com/'
 s = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
 D = json.loads(re.search(r'let D = (\{.*?\}); const BAKED', s, re.S).group(1))
+# 두 번째 인자: 관리에서 '반영하기'로 저장한 최신 스냅숏(JSON) — 있으면 이걸로 작품 페이지를 만듦
+if len(sys.argv) > 2:
+    _sn = json.load(open(sys.argv[2], encoding='utf-8'))
+    D = _sn.get('data', _sn)
 E = html.escape
 today = datetime.date.today().isoformat()
 
@@ -14,7 +18,7 @@ works.sort(key=lambda w: float(w['data'].get('order') or 1e9))
 exh = {}
 for x in D.get('exhibitions', []):
     for wid in x['data'].get('workIds', []):
-        exh.setdefault(wid, x['data'])
+        exh.setdefault(wid, []).append(x['data'])
 
 def img(d):
     for k in ('webId', 'image'):
@@ -78,14 +82,14 @@ for i, w in enumerate(works):
     t = clean(d.get('title'))
     med, size, year = clean(d.get('medium')), clean(d.get('size')), clean(d.get('year'))
     desc_full = (d.get('desc') or '').strip()
-    x = exh.get(wid)
+    xs = exh.get(wid, [])
     im = img(d)
     url = f'{SITE}works/{wid}.html'
     meta_bits = ', '.join(b for b in (med, size, year) if b)
     sdesc = clean(desc_full)[:110]
     mdesc = f"김성순 작가의 작품 〈{t}〉" + (f" ({meta_bits})" if meta_bits else '') + '. ' + (sdesc or '파르라니 갤러리(Gallery Parranii)에서 감상하세요.')
     rows = ''.join(f'<dt>{k}</dt><dd>{E(v)}</dd>' for k, v in (('재료', med), ('크기', size), ('제작', year)) if v)
-    if x:
+    for x in xs:
         rows += f'<dt>전시</dt><dd>{E(clean(x.get("title")))}{(" · " + E(clean(x.get("venue")))) if x.get("venue") else ""}{(" · " + E(clean(x.get("period")))) if x.get("period") else ""}</dd>'
     prev_w = works[i - 1] if i > 0 else None
     next_w = works[i + 1] if i + 1 < len(works) else None
