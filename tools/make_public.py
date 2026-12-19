@@ -99,3 +99,7 @@ for _d in ('adm', 'admin'):
     _os.makedirs(OUT + '/' + _d, exist_ok=True); open(OUT + '/' + _d + '/index.html', 'w', encoding='utf-8').write(REDIR)
 open(OUT+'/.nojekyll','w').write(''); open(OUT+'/CNAME','w').write('parranii.com\n')
 print('ok', len(s))
+
+# 작품별 페이지·사이트맵 생성
+import subprocess as _sp, sys as _sys
+_sp.run([_sys.executable, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "make_works.py"), OUT], check=True)
