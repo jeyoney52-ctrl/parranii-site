@@ -45,7 +45,15 @@ def roman(t):
             out.append('-')
     r = re.sub(r'-+', '-', ''.join(out)).strip('-')
     r = re.sub(r'([a-z])(\d)', r'\1-\2', r)
-    return r[:60].strip('-') or 'work'
+    # 너무 길면 앞 낱말 몇 개만(끝 번호는 살림): 24자 안쪽
+    tok = [x for x in r.split('-') if x]
+    num = []
+    while tok and tok[-1].isdigit(): num.insert(0, tok.pop())
+    keep = []
+    for x in tok:
+        if keep and len('-'.join(keep + [x])) > 24: break
+        keep.append(x)
+    return '-'.join(keep + num)[:40].strip('-') or 'work'
 SLUGF = os.path.join(ROOT, 'works-slugs.json')
 SLUG = json.load(open(SLUGF)) if os.path.exists(SLUGF) else {}
 _used = set(SLUG.values())

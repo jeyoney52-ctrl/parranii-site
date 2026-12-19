@@ -373,6 +373,9 @@ body.admin { overflow: auto !important; }
   opacity: 0; transition: opacity .4s ease;
 }
 .lightbox.on .lb-close { opacity: 1; }
+.lb-link { position: fixed; top: calc(16px + env(safe-area-inset-top, 0px)); right: calc(max(16px, env(safe-area-inset-right, 0px)) + 70px); background: none; border: 1px solid var(--ink); border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 13px; color: var(--ink); cursor: pointer; opacity: 0; transition: opacity .4s ease; }
+.lightbox.on .lb-link { opacity: 1; }
+.lb-link:hover { background: rgba(0,0,0,.05); }
 
 /* ───────── 계단 ───────── */
 .stairs {
@@ -609,6 +612,7 @@ body.admin { overflow: auto !important; }
 <div class="lightbox" id="lightbox" aria-hidden="true">
   <img class="lb-img" id="lb-img" alt="" hidden>
   <div class="lb-text" id="lb-text"><h3 id="lb-title"></h3><p id="lb-meta"></p></div>
+  <button class="lb-link" id="lb-link" type="button" hidden>작품 주소 복사</button>
   <button class="lb-close" id="lb-close" type="button">닫기</button>
 </div>
 
@@ -1115,6 +1119,24 @@ const lb = (() => {
   const box = document.getElementById("lightbox"), img = document.getElementById("lb-img");
   const text = document.getElementById("lb-text"), title = document.getElementById("lb-title"), m = document.getElementById("lb-meta");
   let from = null, origin = null;
+  /* 작품 주소 복사: parranii.com 에서만 (works-slugs.json = 작품 id → 주소) */
+  const linkBtn = document.getElementById("lb-link"); let linkUrl = "", SL = null;
+  if (/(^|\.)parranii\.com$/.test(location.hostname) || location.hostname === "localhost")
+    fetch("works-slugs.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : {}).then(m => { SL = m; }).catch(() => {});
+  function setLink(work) {
+    const s = SL && SL[work.id];
+    linkUrl = s ? "https://parranii.com/works/" + s : ""; linkBtn.hidden = !s; linkBtn.textContent = "작품 주소 복사";
+  }
+  linkBtn.addEventListener("click", async e => {
+    e.stopPropagation(); if (!linkUrl) return;
+    let ok = false;
+    try { await navigator.clipboard.writeText(linkUrl); ok = true; } catch (_) {
+      const t = document.createElement("textarea"); t.value = linkUrl; t.setAttribute("readonly", ""); t.style.cssText = "position:fixed;top:0;opacity:0";
+      document.body.appendChild(t); t.select(); try { ok = document.execCommand("copy"); } catch (_) {} t.remove();
+    }
+    linkBtn.textContent = ok ? "복사했어요 ✓" : linkUrl;
+    clearTimeout(linkBtn._t); linkBtn._t = setTimeout(() => { linkBtn.textContent = "작품 주소 복사"; }, 2200);
+  });
 
   function fit(nw, nh) {
     const pad = innerWidth < 600 ? 20 : 60;
@@ -1127,7 +1149,7 @@ const lb = (() => {
 
   let lbToken = 0;
   function open(work, el) {
-    origin = el;
+    origin = el; setLink(work);
     const srcImg = el.querySelector("img") || el;
     const b = srcImg.getBoundingClientRect();
     from = { x: b.left, y: b.top, w: b.width, h: b.height };
