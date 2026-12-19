@@ -27,6 +27,29 @@ def img(d):
             return 'b/' + b
     return ''
 
+
+# 작품 주소: 제목을 로마자로 바꾼 이름(예: 끊어진 풍경1 → kkeuneojin-punggyeong-1).
+# 한 번 정한 주소는 works-slugs.json 에 저장해 두고, 제목을 바꿔도 주소는 그대로 둔다.
+_I = ['g','kk','n','d','tt','r','m','b','pp','s','ss','','j','jj','ch','k','t','p','h']
+_V = ['a','ae','ya','yae','eo','e','yeo','ye','o','wa','wae','oe','yo','u','wo','we','wi','yu','eu','ui','i']
+_F = ['','k','k','k','n','n','n','t','l','k','m','l','l','l','p','l','m','p','p','t','t','ng','t','t','k','t','p','t']
+def roman(t):
+    out = []
+    for ch in t:
+        c = ord(ch) - 0xAC00
+        if 0 <= c < 11172:
+            out.append(_I[c // 588] + _V[(c % 588) // 28] + _F[c % 28])
+        elif ch.isascii() and ch.isalnum():
+            out.append(ch.lower())
+        else:
+            out.append('-')
+    r = re.sub(r'-+', '-', ''.join(out)).strip('-')
+    r = re.sub(r'([a-z])(\d)', r'\1-\2', r)
+    return r[:60].strip('-') or 'work'
+SLUGF = os.path.join(ROOT, 'works-slugs.json')
+SLUG = json.load(open(SLUGF)) if os.path.exists(SLUGF) else {}
+_used = set(SLUG.values())
+
 def clean(t):
     return re.sub(r'\s+', ' ', (t or '')).strip()
 
@@ -71,6 +94,13 @@ def page(title, desc, url, ogimg, body, ld, up):
 </body></html>
 """
 
+
+for w in works:
+    if w['id'] not in SLUG:
+        base = roman(clean(w['data'].get('title'))); sl, k = base, 2
+        while sl in _used: sl, k = f'{base}-{k}', k + 1
+        SLUG[w['id']] = sl; _used.add(sl)
+json.dump(SLUG, open(SLUGF, 'w'), ensure_ascii=False, indent=0, sort_keys=True)
 ART = {"@type": "Person", "name": "김성순", "alternateName": "Kim Sungsoon", "url": SITE}
 out = os.path.join(ROOT, 'works')
 if os.path.isdir(out):
@@ -84,7 +114,7 @@ for i, w in enumerate(works):
     desc_full = (d.get('desc') or '').strip()
     xs = exh.get(wid, [])
     im = img(d)
-    url = f'{SITE}works/{wid}'
+    url = f'{SITE}works/{SLUG[wid]}'
     meta_bits = ', '.join(b for b in (med, size, year) if b)
     sdesc = clean(desc_full)[:110]
     mdesc = f"김성순 작가의 작품 〈{t}〉" + (f" ({meta_bits})" if meta_bits else '') + '. ' + (sdesc or '파르라니 갤러리(Gallery Parranii)에서 감상하세요.')
@@ -93,8 +123,8 @@ for i, w in enumerate(works):
         rows += f'<dt>전시</dt><dd>{E(clean(x.get("title")))}{(" · " + E(clean(x.get("venue")))) if x.get("venue") else ""}{(" · " + E(clean(x.get("period")))) if x.get("period") else ""}</dd>'
     prev_w = works[i - 1] if i > 0 else None
     next_w = works[i + 1] if i + 1 < len(works) else None
-    pn = '<nav class="pn">' + (f'<a href="{prev_w["id"]}">← {E(clean(prev_w["data"]["title"]))}</a>' if prev_w else '<span></span>') + \
-         (f'<a href="{next_w["id"]}">{E(clean(next_w["data"]["title"]))} →</a>' if next_w else '<span></span>') + '</nav>'
+    pn = '<nav class="pn">' + (f'<a href="{SLUG[prev_w["id"]]}">← {E(clean(prev_w["data"]["title"]))}</a>' if prev_w else '<span></span>') + \
+         (f'<a href="{SLUG[next_w["id"]]}">{E(clean(next_w["data"]["title"]))} →</a>' if next_w else '<span></span>') + '</nav>'
     body = (f'<article class="work"><div>' + (f'<img src="../{im}" alt="{E(t)} — 김성순, {E(med)}" loading="eager">' if im else '') + '</div>'
             f'<div><div class="no">NO. {i + 1:03d}</div><h1>{E(t)}</h1><dl><dt>작가</dt><dd>김성순</dd>{rows}</dl>'
             + (f'<p class="desc">{E(desc_full)}</p>' if desc_full else '') +
@@ -106,29 +136,29 @@ for i, w in enumerate(works):
     if year: ld["dateCreated"] = year
     if size: ld["size"] = size
     if desc_full: ld["description"] = clean(desc_full)
-    open(os.path.join(out, wid + '.html'), 'w', encoding='utf-8').write(
+    open(os.path.join(out, SLUG[wid] + '.html'), 'w', encoding='utf-8').write(
         page(f'{t} — 김성순 | 파르라니 갤러리', mdesc, url, (SITE + im) if im else SITE + 'og.jpg', body, ld, '../'))
 
 cards = ''.join(
-    f'<a href="{w["id"]}">' + (f'<img src="../{img(w["data"])}" alt="{E(clean(w["data"]["title"]))}" loading="lazy">' if img(w['data']) else '') +
+    f'<a href="{SLUG[w["id"]]}">' + (f'<img src="../{img(w["data"])}" alt="{E(clean(w["data"]["title"]))}" loading="lazy">' if img(w['data']) else '') +
     f'{E(clean(w["data"]["title"]))}<span>{E(clean(w["data"].get("medium")))}{(" · " + E(clean(w["data"].get("year")))) if w["data"].get("year") else ""}</span></a>'
     for w in works)
 idx_body = (f'<h1>전체 작품 ({len(works)}점)</h1><p>김성순 작가의 한지·한국화물감, 자개, 오일파스텔, 아크릴릭·과슈, 도자기 작품을 한곳에 모았어요. '
             f'<a href="../">파르라니 갤러리 홈으로</a></p><div class="grid">{cards}</div>')
 idx_ld = {"@context": "https://schema.org", "@type": "CollectionPage", "name": "파르라니 갤러리 전체 작품", "url": SITE + 'works/',
-          "author": ART, "hasPart": [{"@type": "VisualArtwork", "name": clean(w['data']['title']), "url": f'{SITE}works/{w["id"]}'} for w in works]}
+          "author": ART, "hasPart": [{"@type": "VisualArtwork", "name": clean(w['data']['title']), "url": f'{SITE}works/{SLUG[w["id"]]}'} for w in works]}
 open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(
     page('전체 작품 — 김성순 | 파르라니 갤러리 (Gallery Parranii)',
          f'김성순 작가의 작품 {len(works)}점. 한지·한국화물감, 자개, 오일파스텔, 아크릴릭·과슈, 도자기 작품을 파르라니 갤러리에서 만나보세요.',
          SITE + 'works/', SITE + 'og.jpg', idx_body, idx_ld, '../'))
 
 # 사이트맵
-urls = [(SITE, '1.0', 'weekly'), (SITE + 'works/', '0.9', 'weekly')] + [(f'{SITE}works/{w["id"]}', '0.7', 'monthly') for w in works]
+urls = [(SITE, '1.0', 'weekly'), (SITE + 'works/', '0.9', 'weekly')] + [(f'{SITE}works/{SLUG[w["id"]]}', '0.7', 'monthly') for w in works]
 open(os.path.join(ROOT, 'sitemap.xml'), 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     ''.join(f'  <url><loc>{u}</loc><lastmod>{today}</lastmod><changefreq>{f}</changefreq><priority>{p}</priority></url>\n' for u, p, f in urls) + '</urlset>\n')
 
 # 첫 페이지 숨은 소개 글의 '작품 목록'을 작품 페이지 링크로 교체
-links = '<p><a href="works/">전체 작품 보기</a></p><ul>' + ''.join(f'<li><a href="works/{w["id"]}">{E(clean(w["data"]["title"]))}</a></li>' for w in works) + '</ul>'
+links = '<p><a href="works/">전체 작품 보기</a></p><ul>' + ''.join(f'<li><a href="works/{SLUG[w["id"]]}">{E(clean(w["data"]["title"]))}</a></li>' for w in works) + '</ul>'
 s2, n = re.subn(r'(<h2>작품 목록</h2>).*?(?=<h2>문의)', lambda m: m.group(1) + links, s, count=1, flags=re.S)
 assert n == 1
 open(os.path.join(ROOT, 'index.html'), 'w', encoding='utf-8').write(s2)
